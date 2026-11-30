@@ -58,7 +58,8 @@ let state = {
   pan: { x: 0, y: 0 },
   isDraggingMap: false,
   dragStart: { x: 0, y: 0 },
-  awaitingPinPlacementId: null
+  awaitingPinPlacementId: null,
+  customMapImage: null // <-- Track uploaded map data URL
 };
 
 // --- 2. DOM ELEMENTS ---
@@ -91,7 +92,10 @@ const els = {
   zoomInBtn: document.getElementById('zoomInBtn'),
   zoomOutBtn: document.getElementById('zoomOutBtn'),
   resetZoomBtn: document.getElementById('resetZoomBtn'),
-  zoomLevelText: document.getElementById('zoomLevelText')
+  zoomLevelText: document.getElementById('zoomLevelText'),
+  uploadMapBtn: document.getElementById('uploadMapBtn'),
+  mapUploadInput: document.getElementById('mapUploadInput'),
+  mapImage: document.getElementById('mapImage')
 };
 
 // --- 3. STORAGE & STATE HELPERS ---
@@ -99,17 +103,25 @@ function loadState() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
-      state.entities = JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      state.entities = parsed.entities || DEFAULT_ENTITIES;
+      state.customMapImage = parsed.customMapImage || null;
     } catch {
       state.entities = structuredClone(DEFAULT_ENTITIES);
     }
   } else {
     state.entities = structuredClone(DEFAULT_ENTITIES);
   }
+  renderCustomMapImage();
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entities));
+  const dataToSave = {
+    entities: state.entities,
+    customMapImage: state.customMapImage
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+  
   els.saveIndicator.classList.remove('opacity-0');
   clearTimeout(window._saveTimer);
   window._saveTimer = setTimeout(() => {
@@ -122,6 +134,21 @@ function getSelectedEntity() {
 }
 
 // --- 4. RENDERING FUNCTIONS ---
+function renderCustomMapImage() {
+  const mapImage = document.getElementById('mapImage');
+  const mapPlaceholder = document.getElementById('mapPlaceholder');
+
+  if (state.customMapImage) {
+    mapImage.src = state.customMapImage;
+    mapImage.classList.remove('hidden');
+    mapPlaceholder.classList.add('hidden');
+  } else {
+    mapImage.src = '';
+    mapImage.classList.add('hidden');
+    mapPlaceholder.classList.remove('hidden');
+  }
+}
+
 function renderSidebar() {
   const categories = ['Location', 'Character', 'Faction', 'Item'];
   const query = state.searchQuery.toLowerCase();
@@ -320,6 +347,24 @@ els.mapCanvas.addEventListener('click', (e) => {
   createEntityAt(xPercent, yPercent, true);
 });
 
+// Event listeners for file uploading
+els.uploadMapBtn.addEventListener('click', () => {
+  els.mapUploadInput.click();
+});
+
+els.mapUploadInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(uploadEvent) {
+    state.customMapImage = uploadEvent.target.result; // Base64 data string
+    saveState();
+    renderCustomMapImage();
+  };
+  reader.readAsDataURL(file);
+});
+
 // Map Pan & Zoom Controls
 function updateMapTransform() {
   els.mapCanvas.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
@@ -483,6 +528,65 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// --- TOUCH & MOUSE PAN & ZOOM HANDLING ---
+
+let touchStartDist = null;
+
+// Helper to calculate distance between two touch points (for pinch-to-zoom)
+function getTouchDistance(touches) {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// 1. Unified Start (Mouse Down or Touch Start)
+els.mapViewport.addEventListener('mousedown', startPan);
+els.mapViewport.addEventListener('touchstart', (e) => {
+  if (e.target.closest('.pin-wrapper') || e.target.closest('button') || e.target.closest('select')) return;
+  
+  if (e.touches.length === 1) {
+    // Single finger pan
+    state.isDraggingMap = true;
+    state.wasDragged = false;
+    state.dragStart = { x: e.touches[0].clientX - state.pan.x, y: e.touches[0].clientY - state.pan.y };
+  } else if (e.touches.length === 2) {
+    // Two finger pinch-to-zoom start
+    state.isDraggingMap = false;
+    touchStartDist = getTouchDistance(e.touches);
+  }
+}, { passive: true });
+
+// 2. Unified Move (Mouse Move or Touch Move)
+window.addEventListener('mousemove', handleMove);
+window.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 1 && state.isDraggingMap) {
+    const dx = e.touches[0].clientX - state.dragStart.x;
+    const dy = e.touches[0].clientY - state.dragStart.y;
+    if (Math.abs(dx - state.pan.x) > 3 || Math.abs(dy - state.pan.y) > 3) {
+      state.wasDragged = true;
+    }
+    state.pan = { x: dx, y: dy };
+    updateMapTransform();
+  } else if (e.touches.length === 2 && touchStartDist) {
+    // Handle pinch-to-zoom scaling
+    const currentDist = getTouchDistance(e.touches);
+    const scaleFactor = currentDist / touchStartDist;
+    state.zoom = Math.max(0.6, Math.min(2.5, +(state.zoom * (scaleFactor > 1 ? 1.02 : 0.98)).toFixed(2)));
+    touchStartDist = currentDist;
+    updateMapTransform();
+  }
+}, { passive: true });
+
+// 3. Unified End (Mouse Up or Touch End)
+window.addEventListener('mouseup', endPan);
+window.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) touchStartDist = null;
+  if (e.touches.length === 0) {
+    state.isDraggingMap = false;
+    setTimeout(() => { state.wasDragged = false; }, 50);
+  }
+});
 
 // --- 6. BOOTSTRAP ---
 loadState();

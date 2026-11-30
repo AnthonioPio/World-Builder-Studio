@@ -1,3 +1,8 @@
+/* Prevent default browser scrolling/zooming when touching the map canvas */
+#mapCanvas {
+  touch-action: none;
+}
+
 /* Custom scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;

@@ -58,20 +58,16 @@
       
       <!-- Floating Map Controls -->
       <div class="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur border border-slate-800 p-1.5 rounded-xl shadow-xl">
-        <button id="toggleGridBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition">
-          Grid: ON
-        </button>
-        <button id="toggleLabelsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-          Labels: ON
+        <!-- Hidden file input -->
+        <input type="file" id="mapUploadInput" accept="image/*" class="hidden" />
+        <button id="uploadMapBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Upload Map
         </button>
         <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
-        <select id="categoryFilter" class="bg-slate-800 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none">
-          <option value="all">All Pins</option>
-          <option value="Location">Locations</option>
-          <option value="Character">Characters</option>
-          <option value="Faction">Factions</option>
-          <option value="Item">Items</option>
-        </select>
+        <!-- Existing controls -->
+        <button id="toggleGridBtn" ...>Grid: ON</button>
+        ...
       </div>
 
       <!-- Zoom Controls -->
@@ -88,19 +84,16 @@
       </div>
 
       <!-- Interactive Map Board -->
-      <div id="mapCanvas" class="relative w-[1000px] h-[650px] rounded-xl shadow-2xl border border-slate-800 overflow-hidden cursor-crosshair transition-transform duration-75 origin-center"
-           style="background: radial-gradient(circle at 35% 40%, #1e293b 0%, #0f172a 65%, #020617 100%);">
+      <div id="mapCanvas" class="relative w-[1000px] h-[650px] rounded-xl shadow-2xl border border-slate-800 overflow-hidden cursor-crosshair transition-transform duration-75 origin-center bg-slate-900">
+  
+        <!-- Custom Map Image -->
+        <img id="mapImage" src="" alt="Custom World Map" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" />
         
-        <!-- Decorative SVG Fantasy Topography -->
-        <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1000 650" fill="none">
-          <path d="M180,120 Q280,80 390,140 T620,160 T820,250 T760,480 T480,530 T210,460 T150,260 Z" fill="#334155" stroke="#475569" stroke-width="2"/>
-          <path d="M240,180 Q330,150 420,190 T590,220 T710,330 T550,450 T300,410 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
-          <path d="M680,110 Q740,90 790,130 T860,180 T780,210 Z" fill="#334155" stroke="#475569" stroke-width="1.5"/>
-          <path d="M410,160 Q450,250 430,340 T490,490" stroke="#38bdf8" stroke-width="2.5" stroke-opacity="0.5" fill="none"/>
-          <polygon points="310,210 330,175 350,210" fill="#64748b"/>
-          <polygon points="340,220 365,180 390,220" fill="#64748b"/>
-          <polygon points="375,215 395,185 415,215" fill="#64748b"/>
-        </svg>
+        <!-- Default SVG Placeholder (shown when no custom map is uploaded) -->
+        <div id="mapPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none">
+          <svg class="w-12 h-12 mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          <span class="text-xs">No custom map uploaded. Click "Upload Map" above.</span>
+        </div>
 
         <!-- Coordinate Grid Overlay -->
         <div id="gridOverlay" class="absolute inset-0 map-grid pointer-events-none"></div>
