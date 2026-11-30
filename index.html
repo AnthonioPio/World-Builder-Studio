@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Builder Studio — Frontend Starter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-200 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- Top Navigation Bar -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <button id="toggleSidebarBtn" class="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Toggle Lore Codex">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">W</div>
+        <h1 class="font-semibold tracking-wide text-slate-100">World Builder Studio</h1>
+      </div>
+      <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Aethelgard Campaign</span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span id="saveIndicator" class="text-xs text-emerald-400 opacity-0 transition-opacity duration-300">Saved to LocalStorage</span>
+      <button id="newEntityBtn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition shadow-sm flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        New Lore Entry
+      </button>
+      <button id="resetDemoBtn" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg border border-slate-700 transition" title="Reset to default sample data">
+        Reset Demo
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Left Sidebar: Lore Codex -->
+    <aside id="leftSidebar" class="w-72 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 transition-all duration-300 z-10">
+      <div class="p-3 border-b border-slate-800">
+        <div class="relative">
+          <input id="searchInput" type="text" placeholder="Filter codex..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+
+      <div id="entityList" class="flex-1 overflow-y-auto p-3 space-y-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </aside>
+
+    <!-- Center Canvas: Interactive Map -->
+    <main class="flex-1 relative bg-slate-950 overflow-hidden flex items-center justify-center" id="mapViewport">
+      
+      <!-- Floating Map Controls -->
+      <div class="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur border border-slate-800 p-1.5 rounded-xl shadow-xl">
+        <button id="toggleGridBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition">
+          Grid: ON
+        </button>
+        <button id="toggleLabelsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Labels: ON
+        </button>
+        <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+        <select id="categoryFilter" class="bg-slate-800 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none">
+          <option value="all">All Pins</option>
+          <option value="Location">Locations</option>
+          <option value="Character">Characters</option>
+          <option value="Faction">Factions</option>
+          <option value="Item">Items</option>
+        </select>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="absolute bottom-4 left-4 z-10 flex items-center gap-1 bg-slate-900/90 backdrop-blur border border-slate-800 p-1 rounded-xl shadow-xl">
+        <button id="zoomOutBtn" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">-</button>
+        <span id="zoomLevelText" class="text-xs font-mono px-2 text-slate-400">100%</span>
+        <button id="zoomInBtn" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">+</button>
+        <button id="resetZoomBtn" class="px-2 h-8 text-xs rounded-lg hover:bg-slate-800 text-slate-400">Reset</button>
+      </div>
+
+      <!-- Helper Hint -->
+      <div class="absolute bottom-4 right-4 z-10 pointer-events-none bg-slate-900/80 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-lg text-xs text-slate-400">
+        Click anywhere on the map to drop a new pin &bull; Drag to pan
+      </div>
+
+      <!-- Interactive Map Board -->
+      <div id="mapCanvas" class="relative w-[1000px] h-[650px] rounded-xl shadow-2xl border border-slate-800 overflow-hidden cursor-crosshair transition-transform duration-75 origin-center"
+           style="background: radial-gradient(circle at 35% 40%, #1e293b 0%, #0f172a 65%, #020617 100%);">
+        
+        <!-- Decorative SVG Fantasy Topography -->
+        <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 1000 650" fill="none">
+          <path d="M180,120 Q280,80 390,140 T620,160 T820,250 T760,480 T480,530 T210,460 T150,260 Z" fill="#334155" stroke="#475569" stroke-width="2"/>
+          <path d="M240,180 Q330,150 420,190 T590,220 T710,330 T550,450 T300,410 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <path d="M680,110 Q740,90 790,130 T860,180 T780,210 Z" fill="#334155" stroke="#475569" stroke-width="1.5"/>
+          <path d="M410,160 Q450,250 430,340 T490,490" stroke="#38bdf8" stroke-width="2.5" stroke-opacity="0.5" fill="none"/>
+          <polygon points="310,210 330,175 350,210" fill="#64748b"/>
+          <polygon points="340,220 365,180 390,220" fill="#64748b"/>
+          <polygon points="375,215 395,185 415,215" fill="#64748b"/>
+        </svg>
+
+        <!-- Coordinate Grid Overlay -->
+        <div id="gridOverlay" class="absolute inset-0 map-grid pointer-events-none"></div>
+
+        <!-- Pins Layer -->
+        <div id="pinsContainer" class="absolute inset-0"></div>
+      </div>
+    </main>
+
+    <!-- Right Drawer: Entity & Lore Inspector -->
+    <aside id="inspectorDrawer" class="w-96 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 translate-x-full hidden transition-transform duration-300 z-20 shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lore Inspector</span>
+        <button id="closeInspectorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Name -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Entity Name</label>
+          <input id="editName" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- Category & Coordinates -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+            <select id="editCategory" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="Location">Location</option>
+              <option value="Character">Character</option>
+              <option value="Faction">Faction</option>
+              <option value="Item">Item</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Map Pin</label>
+            <button id="togglePinBtn" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 transition">
+              Unpin from Map
+            </button>
+          </div>
+        </div>
+
+        <div id="coordsDisplay" class="text-xs font-mono text-slate-500 bg-slate-950 px-3 py-1.5 rounded border border-slate-800/80">
+          Coordinates: X: 50%, Y: 50%
+        </div>
+
+        <!-- Markdown Editor / Preview Tabs -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-slate-400">Lore & Notes (Supports [[Wiki Links]])</label>
+            <div class="flex bg-slate-950 rounded-lg p-0.5 border border-slate-800">
+              <button id="tabWrite" class="px-2 py-0.5 text-xs rounded bg-slate-800 text-white">Write</button>
+              <button id="tabPreview" class="px-2 py-0.5 text-xs rounded text-slate-400 hover:text-white">Preview</button>
+            </div>
+          </div>
+
+          <textarea id="editNotes" rows="10" placeholder="Write history, secrets, or use [[Entity Name]] to link..." class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 font-mono leading-relaxed"></textarea>
+
+          <div id="notesPreview" class="hidden w-full min-h-[220px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-300 leading-relaxed space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-900/50">
+        <button id="deleteEntityBtn" class="px-3 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-950/50 rounded-lg transition">
+          Delete Entry
+        </button>
+        <span class="text-xs text-slate-500">Auto-saves on edit</span>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
