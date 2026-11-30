@@ -504,6 +504,23 @@ els.resetZoomBtn.addEventListener('click', () => {
   updateMapTransform();
 });
 
+// --- MOUSE WHEEL ZOOM ---
+els.mapViewport.addEventListener('wheel', (e) => {
+  e.preventDefault(); // Stop the page from scrolling up/down
+
+  const zoomSensitivity = 0.1;
+  
+  if (e.deltaY < 0) {
+    // Scrolling Up -> Zoom In
+    state.zoom = Math.min(2.5, +(state.zoom + zoomSensitivity).toFixed(2));
+  } else {
+    // Scrolling Down -> Zoom Out
+    state.zoom = Math.max(0.6, +(state.zoom - zoomSensitivity).toFixed(2));
+  }
+  
+  updateMapTransform();
+}, { passive: false }); // passive: false is required to allow e.preventDefault()
+
 // Inspector Live Edits
 els.editName.addEventListener('input', (e) => {
   const ent = getSelectedEntity();
