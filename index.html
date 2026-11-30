@@ -66,8 +66,20 @@
         </button>
         <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
         <!-- Existing controls -->
-        <button id="toggleGridBtn" ...>Grid: ON</button>
-        ...
+        <button id="toggleGridBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/30 transition">
+          Grid: ON
+        </button>
+        <button id="toggleLabelsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Labels: ON
+        </button>
+        <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+        <select id="categoryFilter" class="bg-slate-800 text-slate-300 text-xs rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none">
+          <option value="all">All Pins</option>
+          <option value="Location">Locations</option>
+          <option value="Character">Characters</option>
+          <option value="Faction">Factions</option>
+          <option value="Item">Items</option>
+        </select>
       </div>
 
       <!-- Zoom Controls -->
