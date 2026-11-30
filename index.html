@@ -90,6 +90,15 @@
 
       <!-- Zoom Controls -->
       <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1 bg-slate-900/90 backdrop-blur border border-slate-800 p-1 rounded-xl shadow-xl">
+        <!-- Select Tool Button -->
+        <button id="toolSelectBtn" type="button" title="Select Tool (V)" class="p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+        </button>
+        
+        <!-- Pan Tool Button -->
+        <button id="toolPanBtn" type="button" title="Pan Tool (H)" class="p-2 rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+        </button>
         <button id="zoomOutBtn" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">-</button>
         <span id="zoomLevelText" class="text-xs font-mono px-2 text-slate-400">100%</span>
         <button id="zoomInBtn" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 font-bold">+</button>

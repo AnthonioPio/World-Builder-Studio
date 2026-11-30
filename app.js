@@ -64,7 +64,10 @@ let state = {
   dragStart: { x: 0, y: 0 },
   awaitingPinPlacementId: null,
   customMapImage: null, // <-- Track uploaded map data URL
-  draggedEntityId: null
+  draggedEntityId: null,
+  activeTool: 'select', // 'select' or 'pan'
+  isPanning: false,
+  panStart: { x: 0, y: 0 }
 };
 
 // --- 2. DOM ELEMENTS ---
@@ -103,7 +106,9 @@ const els = {
   mapImage: document.getElementById('mapImage'),
   mediaUploadInput: document.getElementById('mediaUploadInput'),
   addMediaBtn: document.getElementById('addMediaBtn'),
-  mediaGallery: document.getElementById('mediaGallery')
+  mediaGallery: document.getElementById('mediaGallery'),
+  toolSelectBtn: document.getElementById('toolSelectBtn'),
+  toolPanBtn: document.getElementById('toolPanBtn')
 };
 
 // --- 3. STORAGE & STATE HELPERS ---
@@ -865,6 +870,56 @@ function renderMediaGallery() {
     });
   });
 }
+
+// --- TOOL SWITCHING ---
+
+function setActiveTool(tool) {
+  state.activeTool = tool;
+
+  if (tool === 'select') {
+    if (els.toolSelectBtn) els.toolSelectBtn.className = 'p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition flex items-center justify-center';
+    if (els.toolPanBtn) els.toolPanBtn.className = 'p-2 rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center';
+    if (els.mapViewport) els.mapViewport.classList.remove('pan-mode');
+  } else {
+    if (els.toolPanBtn) els.toolPanBtn.className = 'p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition flex items-center justify-center';
+    if (els.toolSelectBtn) els.toolSelectBtn.className = 'p-2 rounded-lg bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center';
+    if (els.mapViewport) els.mapViewport.classList.add('pan-mode');
+  }
+}
+
+if (els.toolSelectBtn) {
+  els.toolSelectBtn.addEventListener('click', () => setActiveTool('select'));
+}
+if (els.toolPanBtn) {
+  els.toolPanBtn.addEventListener('click', () => setActiveTool('pan'));
+}
+
+// --- PAN TOOL MOUSE DRAG HANDLERS ---
+
+els.mapViewport.addEventListener('mousedown', (e) => {
+  if (state.activeTool !== 'pan') return;
+  // Ignore if clicking scrollbars or controls
+  if (e.target !== els.mapViewport && e.target !== els.mapCanvas && !e.target.closest('#gridOverlay')) return;
+
+  state.isPanning = true;
+  state.panStart = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!state.isPanning || state.activeTool !== 'pan') return;
+
+  const dx = e.clientX - state.panStart.x;
+  const dy = e.clientY - state.panStart.y;
+
+  els.mapViewport.scrollLeft -= dx;
+  els.mapViewport.scrollTop -= dy;
+
+  state.panStart = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('mouseup', () => {
+  state.isPanning = false;
+});
 
 // --- 6. BOOTSTRAP ---
 loadState();

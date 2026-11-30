@@ -117,3 +117,14 @@
 .sidebar-open {
   transform: translateX(0) !important;
 }
+
+/* Pan Tool Cursors */
+#mapViewport.pan-mode {
+  cursor: grab !important;
+}
+#mapViewport.pan-mode:active {
+  cursor: grabbing !important;
+}
+#mapViewport.pan-mode .pin-wrapper {
+  pointer-events: none; /* Disable clicking/dragging pins while in Pan mode */
+}
