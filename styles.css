@@ -36,3 +36,13 @@
   transform: translate(-50%, -8px);
   pointer-events: auto;
 }
+
+/* Make pins draggable and prevent text highlighting during drag */
+.pin-wrapper {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.pin-wrapper:active {
+  cursor: grabbing;
+}

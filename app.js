@@ -201,14 +201,16 @@ function renderMapPins() {
     return true;
   });
 
+  // Inside renderMapPins(), replace the pinWrapper event handling with this:
   visibleEntities.forEach(entity => {
     const style = CATEGORY_STYLES[entity.category] || CATEGORY_STYLES.Location;
     const isSelected = entity.id === state.selectedId;
 
     const pinWrapper = document.createElement('div');
-    pinWrapper.className = 'pin-wrapper absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10';
+    pinWrapper.className = 'pin-wrapper absolute -translate-x-1/2 -translate-y-1/2 z-10';
     pinWrapper.style.left = `${entity.x}%`;
     pinWrapper.style.top = `${entity.y}%`;
+    pinWrapper.dataset.id = entity.id;
 
     pinWrapper.innerHTML = `
       <!-- Hover Tooltip -->
@@ -222,8 +224,8 @@ function renderMapPins() {
       </div>
 
       <!-- Pin Marker -->
-      <div class="flex flex-col items-center group">
-        <div class="w-5 h-5 rounded-full ${style.color} border-2 border-slate-950 shadow-lg flex items-center justify-center transition-transform group-hover:scale-125 ${isSelected ? `ring-4 ${style.ring} scale-125` : ''}">
+      <div class="flex flex-col items-center group pointer-events-auto">
+        <div class="w-6 h-6 rounded-full ${style.color} border-2 border-slate-950 shadow-lg flex items-center justify-center transition-transform group-hover:scale-125 ${isSelected ? `ring-4 ${style.ring} scale-125` : ''}">
           <div class="w-1.5 h-1.5 rounded-full bg-white"></div>
         </div>
         ${state.showLabels ? `
@@ -234,12 +236,104 @@ function renderMapPins() {
       </div>
     `;
 
-    pinWrapper.addEventListener('click', (e) => {
-      e.stopPropagation();
-      selectEntity(entity.id);
-    });
+    // Attach drag and click event handlers directly to the pin
+    initPinDrag(pinWrapper, entity);
 
     els.pinsContainer.appendChild(pinWrapper);
+  });
+}
+
+function initPinDrag(pinElement, entity) {
+  let isDragging = false;
+  let hasMoved = false;
+
+  function onDragStart(clientX,clientY) {
+    isDragging = true;
+    hasMoved = false;
+    state.selectedId = entity.id; // Select entity on grab
+    renderSidebar();
+    renderInspector();
+  }
+
+  function onDragMove(clientX, clientY) {
+    if (!isDragging) return;
+    hasMoved = true;
+
+    const rect = els.mapCanvas.getBoundingClientRect();
+    // Calculate percentage relative to canvas dimensions, adjusted for zoom level
+    const xPx = (clientX - rect.left) / state.zoom;
+    const yPx = (clientY - rect.top) / state.zoom;
+
+    const xPercent = Math.max(2, Math.min(98, (xPx / rect.width) * 100));
+    const yPercent = Math.max(2, Math.min(98, (yPx / rect.height) * 100));
+
+    entity.x = xPercent;
+    entity.y = yPercent;
+
+    // Real-time update of pin position without full re-render loop lag
+    pinElement.style.left = `${xPercent}%`;
+    pinElement.style.top = `${yPercent}%`;
+    
+    // Update inspector coordinates if open
+    if (state.selectedId === entity.id) {
+      els.coordsDisplay.textContent = `Coordinates: X: ${entity.x.toFixed(1)}%, Y: ${entity.y.toFixed(1)}%`;
+    }
+  }
+
+  function onDragEnd() {
+    if (isDragging) {
+      isDragging = false;
+      if (hasMoved) {
+        saveState();
+        renderMapPins(); // Re-render to update labels and tooltips cleanly
+      }
+    }
+  }
+
+  // Mouse Events
+  pinElement.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+    onDragStart(e.clientX, e.clientY);
+
+    function mouseMove(moveEvent) {
+      onDragMove(moveEvent.clientX, moveEvent.clientY);
+    }
+    function mouseUp() {
+      onDragEnd();
+      window.removeEventListener('mousemove', mouseMove);
+      window.removeEventListener('mouseup', mouseUp);
+    }
+    window.addEventListener('mousemove', mouseMove);
+    window.addEventListener('mouseup', mouseUp);
+  });
+
+  // Touch Events
+  pinElement.addEventListener('touchstart', (e) => {
+    e.stopPropagation();
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    onDragStart(touch.clientX, touch.clientY);
+
+    function touchMove(moveEvent) {
+      if (moveEvent.touches.length === 1) {
+        onDragMove(moveEvent.touches[0].clientX, moveEvent.touches[0].clientY);
+      }
+    }
+    function touchEnd() {
+      onDragEnd();
+      window.removeEventListener('touchmove', touchMove);
+      window.removeEventListener('touchend', touchEnd);
+    }
+    window.addEventListener('touchmove', touchMove, { passive: true });
+    window.addEventListener('touchend', touchEnd);
+  }, { passive: true });
+
+  // Fallback click behavior if tapped without dragging
+  pinElement.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!hasMoved) {
+      selectEntity(entity.id);
+    }
   });
 }
 
