@@ -61,3 +61,19 @@
   border-color: #6366f1 !important;
   box-shadow: 0 0 25px rgba(99, 102, 241, 0.4);
 }
+
+/* Ensure the inspector drawer overlays smoothly on the right without squishing the flex workspace */
+#inspectorDrawer {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  z-index: 30;
+}
+
+/* Allow the map viewport to scroll/pan freely underneath floating panels */
+#mapViewport {
+  overflow: auto;
+  position: relative;
+}
