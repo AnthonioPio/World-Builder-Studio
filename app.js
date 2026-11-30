@@ -706,8 +706,20 @@ els.toggleLabelsBtn.addEventListener('click', () => {
 });
 
 els.toggleSidebarBtn.addEventListener('click', () => {
-  els.leftSidebar.classList.toggle('hidden');
+  if (window.innerWidth >= 1024) {
+    els.leftSidebar.classList.toggle('hidden');
+  } else {
+    els.leftSidebar.classList.toggle('mobile-open');
+  }
 });
+
+// Close sidebar button inside mobile portrait view if clicked
+const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+if (closeSidebarBtn) {
+  closeSidebarBtn.addEventListener('click', () => {
+    els.leftSidebar.classList.remove('mobile-open');
+  });
+}
 
 els.newEntityBtn.addEventListener('click', () => {
   createEntityAt(50, 50, false);

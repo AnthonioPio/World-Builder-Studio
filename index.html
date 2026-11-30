@@ -40,8 +40,15 @@
   <div class="flex-1 flex overflow-hidden relative w-full h-full">
 
     <!-- Left Sidebar: Lore Codex -->
-    <aside id="leftSidebar" class="w-72 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 transition-all duration-300 z-10"><div class="p-3 border-b border-slate-800">
-      <div class="relative">
+    <aside id="leftSidebar" class="absolute lg:relative left-0 top-0 bottom-0 w-72 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 transition-transform duration-300 z-30 shadow-2xl -translate-x-full lg:translate-x-0">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lore Codex</span>
+        <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-3 border-b border-slate-800">
+        <div class="relative">
           <input id="searchInput" type="text" placeholder="Filter codex..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
           <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </div>
@@ -53,7 +60,7 @@
     </aside>
 
     <!-- Center Canvas: Interactive Map -->
-    <main class="flex-1 relative bg-slate-950 overflow-auto flex items-center justify-center min-w-0" id="mapViewport">
+    <main id="mapViewport" class="flex-1 relative bg-slate-950 overflow-auto min-w-0 min-h-0">
 
       <!-- Floating Map Controls -->
       <div class="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur border border-slate-800 p-1.5 rounded-xl shadow-xl">
@@ -116,7 +123,7 @@
     </main>
 
     <!-- Right Drawer: Entity & Lore Inspector -->
-    <aside id="inspectorDrawer" class="w-96 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 translate-x-full hidden transition-transform duration-300 z-30 shadow-2xl absolute right-0 top-0 bottom-0">
+    <aside id="inspectorDrawer" class="absolute right-0 top-0 bottom-0 w-full sm:w-96 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 translate-x-full hidden transition-transform duration-300 z-40 shadow-2xl">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lore Inspector</span>
         <button id="closeInspectorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">

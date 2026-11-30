@@ -72,8 +72,48 @@
   z-index: 30;
 }
 
-/* Allow the map viewport to scroll/pan freely underneath floating panels */
+/* Ensure map viewport scrolls and scales cleanly in portrait mode */
 #mapViewport {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   position: relative;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Portrait & Mobile Overlay Drawers (< 1024px) */
+@media (max-width: 1023px) {
+  #leftSidebar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease-in-out;
+  }
+  #leftSidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  #inspectorDrawer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 380px;
+    z-index: 50;
+    transform: translateX(100%);
+    transition: transform 0.3s ease-in-out;
+  }
+  #inspectorDrawer:not(.hidden) {
+    transform: translateX(0);
+  }
+}
+
+/* Mobile Sidebar Toggle state class */
+.sidebar-open {
+  transform: translateX(0) !important;
 }
