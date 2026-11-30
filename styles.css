@@ -39,10 +39,25 @@
 
 /* Make pins draggable and prevent text highlighting during drag */
 .pin-wrapper {
+  pointer-events: auto;
   touch-action: none;
   user-select: none;
   cursor: grab;
 }
 .pin-wrapper:active {
   cursor: grabbing;
+}
+
+/* Sidebar draggable item styling */
+.entity-item {
+  cursor: grab;
+}
+.entity-item:active {
+  cursor: grabbing;
+}
+
+/* Map canvas drop target highlight */
+#mapCanvas.drag-over {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.4);
 }

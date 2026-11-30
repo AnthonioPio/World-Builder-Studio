@@ -111,7 +111,7 @@
         <div id="gridOverlay" class="absolute inset-0 map-grid pointer-events-none"></div>
 
         <!-- Pins Layer -->
-        <div id="pinsContainer" class="absolute inset-0"></div>
+        <div id="pinsContainer" class="absolute inset-0 pointer-events-none"></div>
       </div>
     </main>
 
@@ -169,6 +169,22 @@
           <div id="notesPreview" class="hidden w-full min-h-[220px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-300 leading-relaxed space-y-2"></div>
         </div>
       </div>
+
+      <!-- Media & Resources Gallery -->
+        <div class="border-t border-slate-800 pt-4 mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-slate-400">Media & Resources</label>
+            <!-- Hidden file input supporting multiple images -->
+            <input type="file" id="mediaUploadInput" accept="image/*" multiple class="hidden" />
+            <button id="addMediaBtn" type="button" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Add Media
+            </button>
+          </div>
+          <div id="mediaGallery" class="grid grid-cols-3 gap-2 min-h-[70px] bg-slate-950 border border-slate-800 rounded-lg p-2.5 items-center">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
 
       <!-- Footer Actions -->
       <div class="p-4 border-t border-slate-800 flex items-center justify-between bg-slate-900/50">

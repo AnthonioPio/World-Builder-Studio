@@ -16,7 +16,8 @@ const DEFAULT_ENTITIES = [
     pinned: true,
     x: 34,
     y: 42,
-    notes: 'The ancient stone capital of the western reach. Ruled by [[Archon Vaelen]] and guarded by the [[Iron Vanguard]].\n\nBeneath the keep lies the sealed vault containing the [[Sunstone Relic]].'
+    notes: 'The ancient stone capital of the western reach. Ruled by [[Archon Vaelen]] and guarded by the [[Iron Vanguard]].\n\nBeneath the keep lies the sealed vault containing the [[Sunstone Relic]].',
+    media: []
   },
   {
     id: 'ent-2',
@@ -25,7 +26,8 @@ const DEFAULT_ENTITIES = [
     pinned: true,
     x: 37,
     y: 45,
-    notes: 'An aging scholar-king obsessed with restoring the ley-lines around [[Citadel of Oakhaven]]. Secretly distrusts the [[Iron Vanguard]].'
+    notes: 'An aging scholar-king obsessed with restoring the ley-lines around [[Citadel of Oakhaven]]. Secretly distrusts the [[Iron Vanguard]].',
+    media: []
   },
   {
     id: 'ent-3',
@@ -34,7 +36,8 @@ const DEFAULT_ENTITIES = [
     pinned: true,
     x: 56,
     y: 34,
-    notes: 'A disciplined order of spell-breakers patrolling the eastern borderlands.'
+    notes: 'A disciplined order of spell-breakers patrolling the eastern borderlands.',
+    media: []
   },
   {
     id: 'ent-4',
@@ -43,7 +46,8 @@ const DEFAULT_ENTITIES = [
     pinned: false,
     x: 50,
     y: 50,
-    notes: 'A fist-sized amber crystal that hums when near planar rifts. Last seen in [[Citadel of Oakhaven]].'
+    notes: 'A fist-sized amber crystal that hums when near planar rifts. Last seen in [[Citadel of Oakhaven]].',
+    media: []
   }
 ];
 
@@ -59,7 +63,8 @@ let state = {
   isDraggingMap: false,
   dragStart: { x: 0, y: 0 },
   awaitingPinPlacementId: null,
-  customMapImage: null // <-- Track uploaded map data URL
+  customMapImage: null, // <-- Track uploaded map data URL
+  draggedEntityId: null
 };
 
 // --- 2. DOM ELEMENTS ---
@@ -95,7 +100,10 @@ const els = {
   zoomLevelText: document.getElementById('zoomLevelText'),
   uploadMapBtn: document.getElementById('uploadMapBtn'),
   mapUploadInput: document.getElementById('mapUploadInput'),
-  mapImage: document.getElementById('mapImage')
+  mapImage: document.getElementById('mapImage'),
+  mediaUploadInput: document.getElementById('mediaUploadInput'),
+  addMediaBtn: document.getElementById('addMediaBtn'),
+  mediaGallery: document.getElementById('mediaGallery')
 };
 
 // --- 3. STORAGE & STATE HELPERS ---
@@ -142,10 +150,22 @@ function renderCustomMapImage() {
     mapImage.src = state.customMapImage;
     mapImage.classList.remove('hidden');
     mapPlaceholder.classList.add('hidden');
+
+    // Load image in memory to read its natural width and height
+    const img = new Image();
+    img.onload = function() {
+      els.mapCanvas.style.width = `${img.naturalWidth}px`;
+      els.mapCanvas.style.height = `${img.naturalHeight}px`;
+    };
+    img.src = state.customMapImage;
   } else {
     mapImage.src = '';
     mapImage.classList.add('hidden');
-    mapPlaceholder.classList.remove('hidden');
+    mapPlaceholder.classList.add('hidden');
+
+    // Revert to default size if no map is uploaded
+    els.mapCanvas.style.width = '1000px';
+    els.mapCanvas.style.height = '650px';
   }
 }
 
@@ -177,20 +197,89 @@ function renderSidebar() {
       <div class="space-y-1">
         ${items.length === 0 ? `<div class="text-xs text-slate-600 italic px-2 py-1">No ${cat.toLowerCase()}s</div>` : ''}
         ${items.map(item => `
-          <button data-id="${item.id}" class="entity-item w-full text-left px-2.5 py-2 rounded-lg text-sm flex items-center justify-between transition ${state.selectedId === item.id ? 'bg-indigo-600/20 text-white border border-indigo-500/40' : 'hover:bg-slate-800/80 text-slate-300 border border-transparent'}">
-            <span class="truncate pr-2">${escapeHtml(item.name)}</span>
-            ${item.pinned ? `<span title="Pinned on map" class="text-xs ${style.text}">&#9679;</span>` : `<span title="Unpinned" class="text-xs text-slate-600">&#9675;</span>`}
-          </button>
+          <div role="button" tabindex="0" draggable="true" data-id="${item.id}" class="entity-item w-full text-left px-2.5 py-2 rounded-lg text-sm flex items-center justify-between transition ${state.selectedId === item.id ? 'bg-indigo-600/20 text-white border border-indigo-500/40' : 'hover:bg-slate-800/80 text-slate-300 border border-transparent'}">
+            <span class="truncate pr-2 pointer-events-none">${escapeHtml(item.name)}</span>
+            <span class="pointer-events-none ${item.pinned ? `text-xs ${style.text}` : 'text-xs text-slate-600'}">${item.pinned ? '&#9679;' : '&#9675;'}</span>
+          </div>
         `).join('')}
       </div>
     `;
     els.entityList.appendChild(section);
   });
 
-  document.querySelectorAll('.entity-item').forEach(btn => {
-    btn.addEventListener('click', () => selectEntity(btn.dataset.id));
+  document.querySelectorAll('.entity-item').forEach(itemEl => {
+    itemEl.addEventListener('click', () => selectEntity(itemEl.dataset.id));
+
+    itemEl.addEventListener('dragstart', (e) => {
+      state.draggedEntityId = itemEl.dataset.id;
+      e.dataTransfer.setData('text/plain', itemEl.dataset.id);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    itemEl.addEventListener('dragend', () => {
+      state.draggedEntityId = null;
+      els.mapCanvas.classList.remove('drag-over');
+    });
   });
 }
+
+// Attach drag start event listeners to sidebar items
+document.querySelectorAll('.entity-item').forEach(btn => {
+  btn.addEventListener('click', () => selectEntity(btn.dataset.id));
+
+  btn.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', btn.dataset.id);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+});
+
+// --- SIDEBAR TO MAP DRAG & DROP ---
+els.mapViewport.addEventListener('dragover', (e) => {
+  e.preventDefault(); // Mandatory to allow drop
+  e.dataTransfer.dropEffect = 'move';
+  els.mapCanvas.classList.add('drag-over');
+});
+
+els.mapViewport.addEventListener('dragleave', (e) => {
+  if (!els.mapViewport.contains(e.relatedTarget)) {
+    els.mapCanvas.classList.remove('drag-over');
+  }
+});
+
+els.mapViewport.addEventListener('drop', (e) => {
+  e.preventDefault();
+  els.mapCanvas.classList.remove('drag-over');
+
+  // Use state fallback in case dataTransfer is blocked by file:// protocol
+  const entityId = state.draggedEntityId || e.dataTransfer.getData('text/plain');
+  state.draggedEntityId = null;
+
+  if (!entityId) return;
+
+  const entity = state.entities.find(item => item.id === entityId);
+  if (!entity) return;
+
+  // Calculate drop coordinates relative to the mapCanvas
+  const rect = els.mapCanvas.getBoundingClientRect();
+  const xPercent = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+  const yPercent = Math.max(2, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100));
+
+  entity.pinned = true;
+  entity.x = xPercent;
+  entity.y = yPercent;
+
+  // Ensure the pin isn't hidden by an active category filter
+  if (state.filterCategory !== 'all' && state.filterCategory !== entity.category) {
+    state.filterCategory = 'all';
+    els.categoryFilter.value = 'all';
+  }
+
+  state.selectedId = entity.id;
+  state.awaitingPinPlacementId = null;
+
+  saveState();
+  renderAll();
+});
 
 function renderMapPins() {
   els.pinsContainer.innerHTML = '';
@@ -255,30 +344,26 @@ function initPinDrag(pinElement, entity) {
     renderInspector();
   }
 
-  function onDragMove(clientX, clientY) {
-    if (!isDragging) return;
-    hasMoved = true;
+ function onDragMove(clientX, clientY) {
+  if (!isDragging) return;
+  hasMoved = true;
 
-    const rect = els.mapCanvas.getBoundingClientRect();
-    // Calculate percentage relative to canvas dimensions, adjusted for zoom level
-    const xPx = (clientX - rect.left) / state.zoom;
-    const yPx = (clientY - rect.top) / state.zoom;
+  const rect = els.mapCanvas.getBoundingClientRect();
 
-    const xPercent = Math.max(2, Math.min(98, (xPx / rect.width) * 100));
-    const yPercent = Math.max(2, Math.min(98, (yPx / rect.height) * 100));
+  // rect.left, rect.top, rect.width, and rect.height already reflect state.zoom
+  const xPercent = Math.max(2, Math.min(98, ((clientX - rect.left) / rect.width) * 100));
+  const yPercent = Math.max(2, Math.min(98, ((clientY - rect.top) / rect.height) * 100));
 
-    entity.x = xPercent;
-    entity.y = yPercent;
+  entity.x = xPercent;
+  entity.y = yPercent;
 
-    // Real-time update of pin position without full re-render loop lag
-    pinElement.style.left = `${xPercent}%`;
-    pinElement.style.top = `${yPercent}%`;
-    
-    // Update inspector coordinates if open
-    if (state.selectedId === entity.id) {
-      els.coordsDisplay.textContent = `Coordinates: X: ${entity.x.toFixed(1)}%, Y: ${entity.y.toFixed(1)}%`;
-    }
+  pinElement.style.left = `${xPercent}%`;
+  pinElement.style.top = `${yPercent}%`;
+
+  if (state.selectedId === entity.id) {
+    els.coordsDisplay.textContent = `Coordinates: X: ${entity.x.toFixed(1)}%, Y: ${entity.y.toFixed(1)}%`;
   }
+}
 
   function onDragEnd() {
     if (isDragging) {
@@ -353,6 +438,8 @@ function renderInspector() {
   els.editCategory.value = entity.category;
   els.editNotes.value = entity.notes;
 
+  renderMediaGallery();
+
   if (entity.pinned) {
     els.togglePinBtn.textContent = 'Unpin from Map';
     els.coordsDisplay.textContent = `Coordinates: X: ${entity.x.toFixed(1)}%, Y: ${entity.y.toFixed(1)}%`;
@@ -408,7 +495,8 @@ function createEntityAt(x = 50, y = 50, pinned = true) {
     pinned,
     x,
     y,
-    notes: ''
+    notes: '',
+    media: []
   };
   state.entities.unshift(newEnt);
   saveState();
@@ -698,6 +786,73 @@ window.addEventListener('touchend', (e) => {
     setTimeout(() => { state.wasDragged = false; }, 50);
   }
 });
+
+// --- MEDIA GALLERY LOGIC ---
+
+els.addMediaBtn.addEventListener('click', () => {
+  els.mediaUploadInput.click();
+});
+
+els.mediaUploadInput.addEventListener('change', (e) => {
+  const files = e.target.files;
+  if (!files || files.length === 0) return;
+
+  const entity = getSelectedEntity();
+  if (!entity) return;
+
+  if (!entity.media) entity.media = [];
+
+  // Loop through uploaded files and convert to base64
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(uploadEvent) {
+      entity.media.push({
+        id: 'media-' + Math.random().toString(36).substring(2, 9),
+        name: file.name,
+        url: uploadEvent.target.result
+      });
+      saveState();
+      renderMediaGallery();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Reset input so the same file can be selected again if needed
+  els.mediaUploadInput.value = '';
+});
+
+function renderMediaGallery() {
+  const entity = getSelectedEntity();
+  if (!entity || !entity.media || entity.media.length === 0) {
+    els.mediaGallery.innerHTML = '<span class="col-span-3 text-center text-xs text-slate-600 italic py-2">No media files attached</span>';
+    return;
+  }
+
+  els.mediaGallery.innerHTML = entity.media.map(item => `
+    <div class="relative group aspect-square bg-slate-900 border border-slate-800 rounded-lg overflow-hidden flex items-center justify-center">
+      <img src="${item.url}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
+        <a href="${item.url}" target="_blank" title="View Full" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        </a>
+        <button type="button" data-media-id="${item.id}" class="delete-media-btn p-1 rounded bg-rose-600/80 hover:bg-rose-600 text-white text-xs" title="Delete">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  // Attach delete handlers for each media thumbnail
+  els.mediaGallery.querySelectorAll('.delete-media-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mediaId = btn.dataset.mediaId;
+      entity.media = entity.media.filter(m => m.id !== mediaId);
+      saveState();
+      renderMediaGallery();
+    });
+  });
+}
 
 // --- 6. BOOTSTRAP ---
 loadState();
